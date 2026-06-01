@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus | Modern Feedback System</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            900: '#1e3a8a',
+                        }
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.5s ease-out',
+                        'slide-up': 'slideUp 0.6s ease-out forwards',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideUp: {
+                            '0%': { opacity: '0', transform: 'translateY(20px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Icons & Charts -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        /* Custom Styles for Glassmorphism & Utilities */
+        body {
+            background: linear-gradient(135deg, #f0f4f8 0%, #dbeafe 100%);
+            background-attachment: fixed;
+        }
+        .glass {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+        }
+        .glass-dark {
+            background: rgba(30, 41, 59, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .nav-link {
+            position: relative;
+        }
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 2px;
+            bottom: -4px;
+            left: 0;
+            background-color: #3b82f6;
+            transition: width 0.3s ease;
+        }
+        .nav-link:hover::after, .nav-link.active::after {
+            width: 100%;
+        }
+        /* Star Rating */
+        .star-rating i {
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        .star-rating i:hover, .star-rating i.active {
+            color: #fbbf24; /* Amber-400 */
+        }
+        /* Hide scrollbar for clean look in tables */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-20 right-5 z-50 transform transition-all duration-300 translate-x-full opacity-0 glass rounded-lg px-6 py-4 shadow-xl flex items-center gap-3">
+        <i class="ph ph-check-circle text-2xl text-green-500" id="toast-icon"></i>
+        <div>
+            <h4 class="font-semibold text-slate-800" id="toast-title">Success</h4>
+            <p class="text-sm text-slate-600" id="toast-message">Operation completed.</p>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="fixed w-full z-40 glass border-b border-white/40 transition-all duration-300" id="navbar">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-20 items-center">
+                <div class="flex items-center gap-2 cursor-pointer" onclick="navigateTo('home')">
+                    <div class="bg-gradient-to-tr from-brand-600 to-indigo-500 text-white p-2 rounded-xl shadow-lg">
+                        <i class="ph ph-chart-polar text-2xl"></i>
+                    </div>
+                    <span class="font-bold text-2xl tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-brand-900 to-brand-600">Nexus</span>
+                </div>
+                
+                <!-- Desktop Menu -->
+                <div class="hidden md:flex items-center space-x-8 font-medium text-slate-600">
+                    <button onclick="navigateTo('home')" class="nav-link hover:text-brand-600 transition">Home</button>
+                    <button onclick="navigateTo('about')" class="nav-link hover:text-brand-600 transition">About</button>
+                    <button onclick="navigateTo('feedback')" class="nav-link hover:text-brand-600 transition">Give Feedback</button>
+                    <button onclick="navigateTo('contact')" class="nav-link hover:text-brand-600 transition">Contact</button>
+                    
+                    <div class="h-6 w-px bg-slate-300"></div>
+                    
+                    <button id="nav-admin-btn" onclick="navigateTo('admin-login')" class="flex items-center gap-2 bg-slate-900 text-white px-5 py-2.5 rounded-full hover:bg-slate-800 transition shadow-md hover:shadow-lg">
+                        <i class="ph ph-shield-check"></i> Admin
+                    </button>
+                    <button id="nav-logout-btn" onclick="logoutAdmin()" class="hidden flex items-center gap-2 bg-red-50 text-red-600 px-5 py-2.5 rounded-full hover:bg-red-100 transition shadow-sm">
+                        <i class="ph ph-sign-out"></i> Logout
+                    </button>
+                </div>
+
+                <!-- Mobile Menu Button -->
+                <div class="md:hidden flex items-center">
+                    <button id="mobile-menu-btn" class="text-slate-600 hover:text-brand-600 focus:outline-none p-2">
+                        <i class="ph ph-list text-3xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Menu Panel -->
+        <div id="mobile-menu" class="hidden md:hidden glass border-t border-white/40 absolute w-full left-0 shadow-xl">
+            <div class="px-4 pt-2 pb-6 space-y-2 font-medium">
+                <button onclick="navigateTo('home'); closeMobileMenu()" class="block w-full text-left px-3 py-3 rounded-lg hover:bg-white/50 text-slate-700">Home</button>
+                <button onclick="navigateTo('about'); closeMobileMenu()" class="block w-full text-left px-3 py-3 rounded-lg hover:bg-white/50 text-slate-700">About</button>
+                <button onclick="navigateTo('feedback'); closeMobileMenu()" class="block w-full text-left px-3 py-3 rounded-lg hover:bg-white/50 text-slate-700">Give Feedback</button>
+                <button onclick="navigateTo('contact'); closeMobileMenu()" class="block w-full text-left px-3 py-3 rounded-lg hover:bg-white/50 text-slate-700">Contact</button>
+                <div class="border-t border-slate-200 my-2"></div>
+                <button id="mob-admin-btn" onclick="navigateTo('admin-login'); closeMobileMenu()" class="block w-full text-left px-3 py-3 rounded-lg bg-slate-900 text-white">Admin Login</button>
+                <button id="mob-logout-btn" onclick="logoutAdmin(); closeMobileMenu()" class="hidden w-full text-left px-3 py-3 rounded-lg bg-red-50 text-red-600">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow pt-20">
+        
+        <!-- ================= HOME SECTION ================= -->
+        <section id="home" class="page-section min-h-[calc(100vh-80px)] flex items-center animate-fade-in">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full py-12 lg:py-0">
+                <div class="grid lg:grid-cols-2 gap-12 items-center">
+                    <div class="space-y-8 z-10 animate-slide-up">
+                        <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full glass text-brand-600 font-medium text-sm mb-4 border border-brand-200">
+                            <span class="relative flex h-3 w-3">
+                              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-400 opacity-75"></span>
+                              <span class="relative inline-flex rounded-full h-3 w-3 bg-brand-500"></span>
+                            </span>
+                            Smart Feedback Analytics
+                        </div>
+                        <h1 class="text-5xl lg:text-7xl font-bold leading-tight text-slate-900">
+                            Your Voice Shapes <br>
+                            <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-600 to-indigo-500">Our Future.</span>
+                        </h1>
+                        <p class="text-lg text-slate-600 max-w-xl leading-relaxed">
+                            Empowering continuous improvement through genuine customer insights. Share your experience and help us build a better tomorrow.
+                        </p>
+                        <div class="flex flex-wrap gap-4 pt-4">
+                            <button onclick="navigateTo('feedback')" class="px-8 py-4 bg-brand-600 text-white rounded-full font-medium hover:bg-brand-700 transition shadow-lg shadow-brand-500/30 flex items-center gap-2 hover:-translate-y-1 transform duration-300">
+                                Share Feedback <i class="ph-bold ph-arrow-right"></i>
+                            </button>
+                            <button onclick="navigateTo('about')" class="px-8 py-4 glass text-slate-700 rounded-full font-medium hover:bg-white/80 transition flex items-center gap-2 border border-slate-200 hover:-translate-y-1 transform duration-300">
+                                Learn More
+                            </button>
+                        </div>
+                        
+                        <div class="flex items-center gap-6 pt-8 border-t border-slate-200/60">
+                            <div class="flex -space-x-4">
+                                <img class="w-12 h-12 rounded-full border-2 border-white object-cover" src="https://i.pravatar.cc/100?img=1" alt="User">
+                                <img class="w-12 h-12 rounded-full border-2 border-white object-cover" src="https://i.pravatar.cc/100?img=2" alt="User">
+                                <img class="w-12 h-12 rounded-full border-2 border-white object-cover" src="https://i.pravatar.cc/100?img=3" alt="User">
+                                <div class="w-12 h-12 rounded-full border-2 border-white bg-slate-100 flex items-center justify-center text-xs font-bold text-slate-600">+2k</div>
+                            </div>
+                            <div class="text-sm">
+                                <div class="flex text-amber-400 text-lg">
+                                    <i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i class="ph-fill ph-star-half"></i>
+                                </div>
+                                <span class="font-semibold text-slate-800">4.8/5</span> from trusted users
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="relative hidden lg:block animate-slide-up" style="animation-delay: 0.2s;">
+                        <div class="absolute inset-0 bg-gradient-to-tr from-brand-300/40 to-indigo-300/40 rounded-full blur-3xl filter"></div>
+                        <div class="relative glass rounded-3xl p-8 border border-white/50 shadow-2xl transform rotate-2 hover:rotate-0 transition duration-500">
+                            <div class="flex justify-between items-center mb-6">
+                                <h3 class="font-bold text-xl">Recent Feedback</h3>
+                                <i class="ph-fill ph-quotes text-3xl text-brand-400 opacity-50"></i>
+                            </div>
+                            <div class="space-y-4">
+                                <!-- Mock Card 1 -->
+                                <div class="bg-white/60 rounded-xl p-4 shadow-sm">
+                                    <div class="flex justify-between mb-2">
+                                        <div class="font-semibold text-sm">Sarah Jenkins</div>
+                                        <div class="text-amber-400 text-xs flex"><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i></div>
+                                    </div>
+                                    <p class="text-sm text-slate-600 line-clamp-2">The new UI is absolutely stunning! Makes my daily tasks so much faster. Keep up the good work.</p>
+                                </div>
+                                <!-- Mock Card 2 -->
+                                <div class="bg-white/60 rounded-xl p-4 shadow-sm">
+                                    <div class="flex justify-between mb-2">
+                                        <div class="font-semibold text-sm">Michael T.</div>
+                                        <div class="text-amber-400 text-xs flex"><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i class="ph ph-star"></i></div>
+                                    </div>
+                                    <p class="text-sm text-slate-600 line-clamp-2">Great service overall, customer support resolved my issue within 10 minutes. Very impressed.</p>
+                                </div>
+                            </div>
+                            <div class="mt-6 flex justify-center">
+                                <div class="w-16 h-1 bg-brand-200 rounded-full"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= ABOUT SECTION ================= -->
+        <section id="about" class="page-section hidden py-20 animate-fade-in">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center max-w-3xl mx-auto mb-16">
+                    <h2 class="text-4xl font-bold text-slate-900 mb-6">Bridging the Gap Between You and Us</h2>
+                    <p class="text-lg text-slate-600">Nexus is designed to create a transparent, efficient, and meaningful dialogue between our company and the people who matter most: our customers.</p>
+                </div>
+
+                <div class="grid md:grid-cols-3 gap-8">
+                    <!-- Feature 1 -->
+                    <div class="glass p-8 rounded-3xl text-center hover:-translate-y-2 transition duration-300">
+                        <div class="w-16 h-16 mx-auto bg-blue-100 text-blue-600 rounded-2xl flex items-center justify-center text-3xl mb-6 shadow-inner">
+                            <i class="ph-fill ph-target"></i>
+                        </div>
+                        <h3 class="text-xl font-bold mb-3">Our Mission</h3>
+                        <p class="text-slate-600 text-sm leading-relaxed">To continuously evolve our products and services by actively listening to and acting upon genuine customer experiences.</p>
+                    </div>
+                    <!-- Feature 2 -->
+                    <div class="glass p-8 rounded-3xl text-center hover:-translate-y-2 transition duration-300">
+                        <div class="w-16 h-16 mx-auto bg-indigo-100 text-indigo-600 rounded-2xl flex items-center justify-center text-3xl mb-6 shadow-inner">
+                            <i class="ph-fill ph-shield-check"></i>
+                        </div>
+                        <h3 class="text-xl font-bold mb-3">Data Integrity</h3>
+                        <p class="text-slate-600 text-sm leading-relaxed">We value your privacy. All feedback is processed securely, analyzed objectively, and used solely for improvement.</p>
+                    </div>
+                    <!-- Feature 3 -->
+                    <div class="glass p-8 rounded-3xl text-center hover:-translate-y-2 transition duration-300">
+                        <div class="w-16 h-16 mx-auto bg-teal-100 text-teal-600 rounded-2xl flex items-center justify-center text-3xl mb-6 shadow-inner">
+                            <i class="ph-fill ph-chart-line-up"></i>
+                        </div>
+                        <h3 class="text-xl font-bold mb-3">Continuous Growth</h3>
+                        <p class="text-slate-600 text-sm leading-relaxed">Your feedback directly translates into data-driven decisions, resulting in rapid iterations and better solutions.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= FEEDBACK FORM SECTION ================= -->
+        <section id="feedback" class="page-section hidden py-20 animate-fade-in">
+            <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="glass rounded-3xl shadow-xl overflow-hidden">
+                    <div class="bg-gradient-to-r from-brand-600 to-indigo-600 p-8 text-center text-white">
+                        <h2 class="text-3xl font-bold mb-2">We Value Your Opinion</h2>
+                        <p class="text-brand-100 opacity-90">Please take a moment to tell us about your experience.</p>
+                    </div>
+                    
+                    <form id="feedbackForm" class="p-8 md:p-12 space-y-6">
+                        <div class="grid md:grid-cols-2 gap-6">
+                            <!-- Name -->
+                            <div class="space-y-2">
+                                <label class="block text-sm font-medium text-slate-700">Full Name</label>
+                                <div class="relative">
+                                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                        <i class="ph ph-user text-slate-400"></i>
+                                    </div>
+                                    <input type="text" id="fb-name" required class="w-full pl-10 pr-4 py-3 bg-white/50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition" placeholder="John Doe">
+                                </div>
+                            </div>
+                            
+                            <!-- Email -->
+                            <div class="space-y-2">
+                                <label class="block text-sm font-medium text-slate-700">Email Address</label>
+                                <div class="relative">
+                                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                        <i class="ph ph-envelope text-slate-400"></i>
+                                    </div>
+                                    <input type="email" id="fb-email" required class="w-full pl-10 pr-4 py-3 bg-white/50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition" placeholder="john@example.com">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Category -->
+                        <div class="space-y-2">
+                            <label class="block text-sm font-medium text-slate-700">Feedback Category</label>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <i class="ph ph-tag text-slate-400"></i>
+                                </div>
+                                <select id="fb-category" required class="w-full pl-10 pr-4 py-3 bg-white/50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition appearance-none cursor-pointer">
+                                    <option value="" disabled selected>Select a category...</option>
+                                    <option value="Product">Product Quality</option>
+                                    <option value="Service">Customer Service</option>
+                                    <option value="Website">Website Experience</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                                <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                                    <i class="ph ph-caret-down text-slate-400"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Rating -->
+                        <div class="space-y-3 pt-2">
+                            <label class="block text-sm font-medium text-slate-700 text-center">Overall Rating</label>
+                            <div class="flex justify-center gap-2 text-4xl text-slate-300 star-rating" id="star-container">
+                                <i class="ph-fill ph-star" data-val="1"></i>
+                                <i class="ph-fill ph-star" data-val="2"></i>
+                                <i class="ph-fill ph-star" data-val="3"></i>
+                                <i class="ph-fill ph-star" data-val="4"></i>
+                                <i class="ph-fill ph-star" data-val="5"></i>
+                            </div>
+                            <input type="hidden" id="fb-rating" required>
+                            <p id="rating-error" class="text-red-500 text-xs text-center hidden">Please select a rating.</p>
+                        </div>
+
+                        <!-- Comment -->
+                        <div class="space-y-2">
+                            <label class="block text-sm font-medium text-slate-700">Your Feedback</label>
+                            <textarea id="fb-comment" required rows="4" class="w-full p-4 bg-white/50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition resize-none" placeholder="Tell us what you loved or what we can improve..."></textarea>
+                        </div>
+
+                        <button type="submit" class="w-full py-4 bg-slate-900 text-white rounded-xl font-bold text-lg hover:bg-slate-800 transition shadow-lg flex justify-center items-center gap-2 transform hover:-translate-y-1">
+                            Submit Feedback <i class="ph-bold ph-paper-plane-right"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= ADMIN LOGIN SECTION ================= -->
+        <section id="admin-login" class="page-section hidden py-20 flex items-center justify-center animate-fade-in">
+            <div class="w-full max-w-md px-4">
+                <div class="glass rounded-3xl shadow-2xl p-8 border border-white/50 text-center relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-brand-500 to-indigo-600"></div>
+                    
+                    <div class="w-20 h-20 mx-auto bg-gradient-to-br from-slate-100 to-slate-200 rounded-full flex items-center justify-center shadow-inner mb-6 border border-slate-300">
+                        <i class="ph-fill ph-lock-key text-4xl text-slate-700"></i>
+                    </div>
+                    
+                    <h2 class="text-2xl font-bold text-slate-900 mb-2">Admin Portal</h2>
+                    <p class="text-sm text-slate-500 mb-8">Sign in to access analytics and reports.</p>
+                    
+                    <form id="loginForm" class="space-y-5 text-left">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Username</label>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <i class="ph ph-user text-slate-400 text-lg"></i>
+                                </div>
+                                <input type="text" id="login-user" required value="admin" class="w-full pl-10 pr-4 py-3 bg-white/60 border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-500 outline-none transition" placeholder="Enter username">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Password</label>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <i class="ph ph-lock text-slate-400 text-lg"></i>
+                                </div>
+                                <input type="password" id="login-pass" required value="admin" class="w-full pl-10 pr-4 py-3 bg-white/60 border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-500 outline-none transition" placeholder="••••••••">
+                            </div>
+                        </div>
+                        
+                        <button type="submit" class="w-full py-3.5 mt-4 bg-gradient-to-r from-brand-600 to-indigo-600 text-white rounded-xl font-bold hover:from-brand-700 hover:to-indigo-700 transition shadow-md">
+                            Authenticate
+                        </button>
+                        
+                        <div class="text-center mt-4">
+                            <p class="text-xs text-slate-400">Demo Credentials: admin / admin</p>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= ADMIN DASHBOARD SECTION ================= -->
+        <section id="dashboard" class="page-section hidden py-10 animate-fade-in bg-slate-50/50 min-h-screen">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                
+                <!-- Dashboard Header -->
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+                    <div>
+                        <h2 class="text-3xl font-bold text-slate-900">Dashboard Overview</h2>
+                        <p class="text-slate-500 text-sm mt-1">Real-time feedback analytics and reports.</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <button onclick="exportData()" class="glass px-4 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-white transition flex items-center gap-2 border border-slate-200">
+                            <i class="ph ph-download-simple"></i> Export CSV
+                        </button>
+                        <button onclick="generateMockData()" class="glass px-4 py-2 rounded-lg text-sm font-medium text-brand-700 hover:bg-brand-50 transition flex items-center gap-2 border border-brand-200">
+                            <i class="ph ph-arrows-clockwise"></i> Refresh Data
+                        </button>
+                    </div>
+                </div>
+
+                <!-- KPI Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <!-- Card 1 -->
+                    <div class="glass bg-white/80 p-6 rounded-2xl border border-slate-100 shadow-sm relative overflow-hidden group">
+                        <div class="absolute -right-6 -top-6 w-24 h-24 bg-blue-50 rounded-full group-hover:scale-150 transition duration-500 ease-in-out"></div>
+                        <div class="relative z-10">
+                            <div class="flex justify-between items-start mb-4">
+                                <div>
+                                    <p class="text-sm font-medium text-slate-500 mb-1">Total Feedback</p>
+                                    <h3 class="text-3xl font-bold text-slate-800" id="stat-total">0</h3>
+                                </div>
+                                <div class="w-10 h-10 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center text-xl">
+                                    <i class="ph-fill ph-users"></i>
+                                </div>
+                            </div>
+                            <div class="text-xs text-emerald-500 flex items-center gap-1 font-medium">
+                                <i class="ph-bold ph-trend-up"></i> +12% from last month
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Card 2 -->
+                    <div class="glass bg-white/80 p-6 rounded-2xl border border-slate-100 shadow-sm relative overflow-hidden group">
+                        <div class="absolute -right-6 -top-6 w-24 h-24 bg-amber-50 rounded-full group-hover:scale-150 transition duration-500 ease-in-out"></div>
+                        <div class="relative z-10">
+                            <div class="flex justify-between items-start mb-4">
+                                <div>
+                                    <p class="text-sm font-medium text-slate-500 mb-1">Average Rating</p>
+                                    <h3 class="text-3xl font-bold text-slate-800 flex items-baseline gap-1">
+                                        <span id="stat-avg">0.0</span> <span class="text-lg text-amber-400"><i class="ph-fill ph-star"></i></span>
+                                    </h3>
+                                </div>
+                                <div class="w-10 h-10 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center text-xl">
+                                    <i class="ph-fill ph-star-half"></i>
+                                </div>
+                            </div>
+                            <div class="text-xs text-slate-500 font-medium">Based on all time data</div>
+                        </div>
+                    </div>
+
+                    <!-- Card 3 -->
+                    <div class="glass bg-white/80 p-6 rounded-2xl border border-slate-100 shadow-sm relative overflow-hidden group">
+                        <div class="absolute -right-6 -top-6 w-24 h-24 bg-emerald-50 rounded-full group-hover:scale-150 transition duration-500 ease-in-out"></div>
+                        <div class="relative z-10">
+                            <div class="flex justify-between items-start mb-4">
+                                <div>
+                                    <p class="text-sm font-medium text-slate-500 mb-1">Positive Sentiment</p>
+                                    <h3 class="text-3xl font-bold text-slate-800" id="stat-positive">0%</h3>
+                                </div>
+                                <div class="w-10 h-10 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl">
+                                    <i class="ph-fill ph-smiley"></i>
+                                </div>
+                            </div>
+                            <div class="text-xs text-emerald-500 flex items-center gap-1 font-medium">
+                                Ratings 4 & 5
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card 4 -->
+                    <div class="glass bg-white/80 p-6 rounded-2xl border border-slate-100 shadow-sm relative overflow-hidden group">
+                        <div class="absolute -right-6 -top-6 w-24 h-24 bg-purple-50 rounded-full group-hover:scale-150 transition duration-500 ease-in-out"></div>
+                        <div class="relative z-10">
+                            <div class="flex justify-between items-start mb-4">
+                                <div>
+                                    <p class="text-sm font-medium text-slate-500 mb-1">Top Category</p>
+                                    <h3 class="text-xl font-bold text-slate-800 mt-2 truncate" id="stat-category">Loading...</h3>
+                                </div>
+                                <div class="w-10 h-10 rounded-lg bg-purple-100 text-purple-600 flex items-center justify-center text-xl">
+                                    <i class="ph-fill ph-tag"></i>
+                                </div>
+                            </div>
+                            <div class="text-xs text-slate-500 font-medium">Most discussed topic</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Section -->
+                <div class="grid lg:grid-cols-3 gap-6 mb-8">
+                    <div class="lg:col-span-2 glass bg-white/90 p-6 rounded-2xl border border-slate-100 shadow-sm">
+                        <h3 class="text-lg font-bold text-slate-800 mb-4">Feedback Trend (Last 7 Days)</h3>
+                        <div class="relative h-72 w-full">
+                            <canvas id="trendChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="glass bg-white/90 p-6 rounded-2xl border border-slate-100 shadow-sm">
+                        <h3 class="text-lg font-bold text-slate-800 mb-4">Rating Distribution</h3>
+                        <div class="relative h-72 w-full flex justify-center">
+                            <canvas id="distributionChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Data Table -->
+                <div class="glass bg-white/90 rounded-2xl border border-slate-100 shadow-sm overflow-hidden mb-10">
+                    <div class="px-6 py-5 border-b border-slate-100 flex justify-between items-center bg-white">
+                        <h3 class="text-lg font-bold text-slate-800">Recent Submissions</h3>
+                        <div class="relative">
+                            <i class="ph ph-magnifying-glass absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400"></i>
+                            <input type="text" id="search-table" placeholder="Search..." class="pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50/50 text-slate-500 text-xs uppercase tracking-wider">
+                                    <th class="px-6 py-4 font-semibold">Customer</th>
+                                    <th class="px-6 py-4 font-semibold">Category</th>
+                                    <th class="px-6 py-4 font-semibold">Rating</th>
+                                    <th class="px-6 py-4 font-semibold">Comment</th>
+                                    <th class="px-6 py-4 font-semibold">Date</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-body" class="divide-y divide-slate-100 text-sm text-slate-700">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="px-6 py-4 border-t border-slate-100 bg-white flex items-center justify-between">
+                        <span class="text-sm text-slate-500" id="table-info">Showing recent entries</span>
+                        <div class="flex gap-2">
+                            <button class="px-3 py-1 rounded border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-50 text-sm"><i class="ph ph-caret-left"></i></button>
+                            <button class="px-3 py-1 rounded border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-50 text-sm"><i class="ph ph-caret-right"></i></button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ================= CONTACT SECTION ================= -->
+        <section id="contact" class="page-section hidden py-20 animate-fade-in">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="bg-slate-900 rounded-3xl overflow-hidden shadow-2xl relative">
+                    <!-- Decorative Background -->
+                    <div class="absolute top-0 right-0 -mr-20 -mt-20 w-96 h-96 bg-brand-600/20 rounded-full blur-3xl"></div>
+                    <div class="absolute bottom-0 left-0 -ml-20 -mb-20 w-80 h-80 bg-indigo-600/20 rounded-full blur-3xl"></div>
+                    
+                    <div class="grid md:grid-cols-2 relative z-10">
+                        <div class="p-12 lg:p-20 text-white flex flex-col justify-center">
+                            <h2 class="text-4xl font-bold mb-6">Get in Touch</h2>
+                            <p class="text-slate-300 mb-10 text-lg leading-relaxed">Have a specific inquiry or need direct support? Our team is available 24/7 to assist you.</p>
+                            
+                            <div class="space-y-6">
+                                <div class="flex items-center gap-4">
+                                    <div class="w-12 h-12 bg-white/10 rounded-full flex items-center justify-center text-brand-400 text-xl border border-white/5">
+                                        <i class="ph-fill ph-map-pin"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-semibold text-white">Headquarters</h4>
+                                        <p class="text-slate-400 text-sm">123 Innovation Drive, Tech City</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-4">
+                                    <div class="w-12 h-12 bg-white/10 rounded-full flex items-center justify-center text-brand-400 text-xl border border-white/5">
+                                        <i class="ph-fill ph-envelope-simple"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-semibold text-white">Email Support</h4>
+                                        <p class="text-slate-400 text-sm">hello@nexusfeedback.com</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-4">
+                                    <div class="w-12 h-12 bg-white/10 rounded-full flex items-center justify-center text-brand-400 text-xl border border-white/5">
+                                        <i class="ph-fill ph-phone"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-semibold text-white">Call Us</h4>
+                                        <p class="text-slate-400 text-sm">+1 (555) 123-4567</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white p-12 lg:p-16">
+                            <h3 class="text-2xl font-bold text-slate-900 mb-6">Send a Message</h3>
+                            <form id="contactForm" class="space-y-4" onsubmit="event.preventDefault(); showToast('Message Sent', 'We will get back to you shortly.'); this.reset();">
+                                <div>
+                                    <input type="text" required placeholder="Your Name" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand-500 outline-none transition">
+                                </div>
+                                <div>
+                                    <input type="email" required placeholder="Your Email" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand-500 outline-none transition">
+                                </div>
+                                <div>
+                                    <textarea required rows="4" placeholder="How can we help you?" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand-500 outline-none transition resize-none"></textarea>
+                                </div>
+                                <button type="submit" class="w-full py-4 bg-brand-600 text-white rounded-xl font-bold hover:bg-brand-700 transition shadow-lg">
+                                    Send Message
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+                <div class="flex items-center gap-2">
+                    <i class="ph-fill ph-chart-polar text-2xl text-brand-600"></i>
+                    <span class="font-bold text-xl text-slate-800">Nexus</span>
+                </div>
+                <p class="text-slate-500 text-sm">© 2026 Nexus Feedback Systems. All rights reserved.</p>
+                <div class="flex space-x-4 text-slate-400">
+                    <a href="#" class="hover:text-brand-600 transition"><i class="ph-fill ph-twitter-logo text-xl"></i></a>
+                    <a href="#" class="hover:text-brand-600 transition"><i class="ph-fill ph-linkedin-logo text-xl"></i></a>
+                    <a href="#" class="hover:text-brand-600 transition"><i class="ph-fill ph-github-logo text-xl"></i></a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Logic Script -->
+    <script>
+        // --- State Management ---
+        let currentSection = 'home';
+        let isAuthenticated = false;
+        
+        // Mock Data Array for Feedback
+        let feedbackData = [
+            { id: 1, name: "Sarah Jenkins", email: "sarah@ex.com", category: "Website", rating: 5, comment: "The new UI is absolutely stunning! Makes my daily tasks so much faster. Keep up the good work.", date: new Date(Date.now() - 86400000 * 1).toISOString() },
+            { id: 2, name: "Michael T.", email: "mike@ex.com", category: "Service", rating: 4, comment: "Great service overall, customer support resolved my issue within 10 minutes. Very impressed.", date: new Date(Date.now() - 86400000 * 2).toISOString() },
+            { id: 3, name: "Emma Wilson", email: "emma@ex.com", category: "Product", rating: 3, comment: "Product is decent, but delivery took longer than expected. Needs improvement in logistics.", date: new Date(Date.now() - 86400000 * 2).toISOString() },
+            { id: 4, name: "David Chen", email: "david@ex.com", category: "Product", rating: 5, comment: "Exceeded my expectations. High quality and very durable.", date: new Date(Date.now() - 86400000 * 3).toISOString() },
+            { id: 5, name: "Lisa Ray", email: "lisa@ex.com", category: "Website", rating: 4, comment: "Easy to navigate, but checkout process could be streamlined a bit more.", date: new Date(Date.now() - 86400000 * 4).toISOString() },
+            { id: 6, name: "James Bond", email: "007@ex.com", category: "Service", rating: 5, comment: "Impeccable service. The representative was very professional.", date: new Date(Date.now() - 86400000 * 5).toISOString() },
+            { id: 7, name: "Anna Smith", email: "anna@ex.com", category: "Other", rating: 2, comment: "I found the pricing a bit confusing. Needs more transparency.", date: new Date(Date.now() - 86400000 * 6).toISOString() }
+        ];
+
+        let charts = {};
+
+        // --- Navigation Logic ---
+        function navigateTo(sectionId) {
+            // Hide all sections
+            document.querySelectorAll('.page-section').forEach(el => {
+                el.classList.add('hidden');
+            });
+            
+            // Show target section
+            if(sectionId === 'admin-login' && isAuthenticated) {
+                sectionId = 'dashboard';
+            }
+            document.getElementById(sectionId).classList.remove('hidden');
+            
+            // Update active state in nav
+            document.querySelectorAll('.nav-link').forEach(el => {
+                el.classList.remove('active', 'text-brand-600', 'font-semibold');
+                if(el.textContent.toLowerCase().includes(sectionId.split('-')[0])) {
+                    el.classList.add('active', 'text-brand-600', 'font-semibold');
+                }
+            });
+
+            // Initialize dashboard if navigating there
+            if(sectionId === 'dashboard') {
+                updateDashboard();
+            }
+            
+            window.scrollTo(0, 0);
+            currentSection = sectionId;
+        }
+
+        // Mobile Menu Toggle
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+        mobileMenuBtn.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+
+        function closeMobileMenu() {
+            mobileMenu.classList.add('hidden');
+        }
+
+        // --- UI Interactions ---
+        // Star Rating Logic
+        const stars = document.querySelectorAll('.star-rating i');
+        const ratingInput = document.getElementById('fb-rating');
+        const ratingError = document.getElementById('rating-error');
+
+        stars.forEach(star => {
+            star.addEventListener('click', function() {
+                const val = parseInt(this.getAttribute('data-val'));
+                ratingInput.value = val;
+                ratingError.classList.add('hidden');
+                
+                stars.forEach(s => {
+                    if(parseInt(s.getAttribute('data-val')) <= val) {
+                        s.classList.remove('text-slate-300', 'ph');
+                        s.classList.add('text-amber-400', 'ph-fill');
+                    } else {
+                        s.classList.remove('text-amber-400', 'ph-fill');
+                        s.classList.add('text-slate-300', 'ph');
+                    }
+                });
+            });
+            
+            // Hover effects
+            star.addEventListener('mouseenter', function() {
+                const val = parseInt(this.getAttribute('data-val'));
+                stars.forEach(s => {
+                    if(parseInt(s.getAttribute('data-val')) <= val) {
+                        s.classList.add('text-amber-300');
+                    }
+                });
+            });
+            
+            star.addEventListener('mouseleave', function() {
+                stars.forEach(s => {
+                    s.classList.remove('text-amber-300');
+                });
+            });
+        });
+
+        // Toast Notification
+        function showToast(title, message, isError = false) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-title').textContent = title;
+            document.getElementById('toast-message').textContent = message;
+            
+            const icon = document.getElementById('toast-icon');
+            if(isError) {
+                icon.className = 'ph ph-x-circle text-2xl text-red-500';
+            } else {
+                icon.className = 'ph ph-check-circle text-2xl text-green-500';
+            }
+
+            toast.classList.remove('translate-x-full', 'opacity-0');
+            
+            setTimeout(() => {
+                toast.classList.add('translate-x-full', 'opacity-0');
+            }, 3000);
+        }
+
+        // --- Form Submissions ---
+        // Feedback Form
+        document.getElementById('feedbackForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            if(!ratingInput.value) {
+                ratingError.classList.remove('hidden');
+                return;
+            }
+
+            const newFeedback = {
+                id: feedbackData.length + 1,
+                name: document.getElementById('fb-name').value,
+                email: document.getElementById('fb-email').value,
+                category: document.getElementById('fb-category').value,
+                rating: parseInt(ratingInput.value),
+                comment: document.getElementById('fb-comment').value,
+                date: new Date().toISOString()
+            };
+
+            feedbackData.unshift(newFeedback); // Add to beginning
+            
+            showToast('Feedback Submitted', 'Thank you for your valuable feedback!');
+            this.reset();
+            
+            // Reset stars
+            ratingInput.value = '';
+            stars.forEach(s => {
+                s.classList.remove('text-amber-400', 'ph-fill');
+                s.classList.add('text-slate-300', 'ph');
+            });
+            
+            // If admin is logged in, update charts silently in background
+            if(isAuthenticated) {
+                updateDashboard(true);
+            }
+            
+            setTimeout(() => {
+                navigateTo('home');
+            }, 1500);
+        });
+
+        // Admin Login Form
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const user = document.getElementById('login-user').value;
+            const pass = document.getElementById('login-pass').value;
+
+            if(user === 'admin' && pass === 'admin') {
+                isAuthenticated = true;
+                showToast('Login Successful', 'Welcome to the Admin Dashboard');
+                
+                // Update UI for logged in state
+                document.getElementById('nav-admin-btn').classList.add('hidden');
+                document.getElementById('nav-logout-btn').classList.remove('hidden');
+                document.getElementById('nav-logout-btn').classList.add('flex');
+                
+                document.getElementById('mob-admin-btn').textContent = 'Dashboard';
+                document.getElementById('mob-admin-btn').setAttribute('onclick', "navigateTo('dashboard'); closeMobileMenu()");
+                document.getElementById('mob-logout-btn').classList.remove('hidden');
+
+                // Redirect
+                setTimeout(() => navigateTo('dashboard'), 500);
+            } else {
+                showToast('Authentication Failed', 'Invalid credentials.', true);
+            }
+        });
+
+        function logoutAdmin() {
+            isAuthenticated = false;
+            document.getElementById('nav-admin-btn').classList.remove('hidden');
+            document.getElementById('nav-logout-btn').classList.add('hidden');
+            document.getElementById('nav-logout-btn').classList.remove('flex');
+            
+            document.getElementById('mob-admin-btn').textContent = 'Admin Login';
+            document.getElementById('mob-admin-btn').setAttribute('onclick', "navigateTo('admin-login'); closeMobileMenu()");
+            document.getElementById('mob-logout-btn').classList.add('hidden');
+            
+            showToast('Logged Out', 'You have been logged out securely.');
+            navigateTo('home');
+        }
+
+        // --- Dashboard Logic & Analytics ---
+        function updateDashboard(isBackgroundUpdate = false) {
+            if(!isAuthenticated) return;
+
+            // 1. Calculate Stats
+            const total = feedbackData.length;
+            const avgRating = (feedbackData.reduce((sum, item) => sum + item.rating, 0) / total).toFixed(1);
+            const positiveCount = feedbackData.filter(item => item.rating >= 4).length;
+            const positivePercent = Math.round((positiveCount / total) * 100) || 0;
+            
+            // Find most common category
+            const categories = feedbackData.map(item => item.category);
+            const topCategory = categories.sort((a,b) =>
+                  categories.filter(v => v===a).length - categories.filter(v => v===b).length
+            ).pop() || 'N/A';
+
+            // Update DOM
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-avg').textContent = avgRating;
+            document.getElementById('stat-positive').textContent = positivePercent + '%';
+            document.getElementById('stat-category').textContent = topCategory;
+
+            // 2. Render Table
+            renderTable();
+
+            // 3. Render Charts
+            renderCharts();
+        }
+
+        function renderTable(searchTerm = '') {
+            const tbody = document.getElementById('table-body');
+            tbody.innerHTML = '';
+            
+            const filteredData = feedbackData.filter(item => {
+                const term = searchTerm.toLowerCase();
+                return item.name.toLowerCase().includes(term) || 
+                       item.comment.toLowerCase().includes(term) ||
+                       item.category.toLowerCase().includes(term);
+            });
+
+            filteredData.slice(0, 10).forEach(item => {
+                const dateStr = new Date(item.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                const starsHtml = '<i class="ph-fill ph-star text-amber-400"></i>'.repeat(item.rating) + 
+                                  '<i class="ph ph-star text-slate-300"></i>'.repeat(5 - item.rating);
+                
+                // Category badge colors
+                const catColors = {
+                    'Product': 'bg-blue-50 text-blue-700 border-blue-200',
+                    'Service': 'bg-purple-50 text-purple-700 border-purple-200',
+                    'Website': 'bg-teal-50 text-teal-700 border-teal-200',
+                    'Other': 'bg-slate-100 text-slate-700 border-slate-200'
+                };
+                const badgeClass = catColors[item.category] || catColors['Other'];
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 transition border-b border-slate-50 last:border-0";
+                tr.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="flex items-center">
+                            <div class="h-8 w-8 rounded-full bg-gradient-to-br from-brand-400 to-indigo-500 text-white flex items-center justify-center font-bold text-xs uppercase shadow-sm">${item.name.charAt(0)}</div>
+                            <div class="ml-3">
+                                <p class="text-sm font-medium text-slate-900">${item.name}</p>
+                                <p class="text-xs text-slate-500">${item.email}</p>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="px-2.5 py-1 inline-flex text-xs leading-5 font-semibold rounded-md border ${badgeClass}">
+                            ${item.category}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm flex items-center gap-1 mt-2">
+                        ${starsHtml}
+                    </td>
+                    <td class="px-6 py-4">
+                        <p class="text-sm text-slate-600 line-clamp-1 max-w-xs" title="${item.comment}">${item.comment}</p>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-500">
+                        ${dateStr}
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+            
+            if(filteredData.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="px-6 py-8 text-center text-slate-500">No feedback found.</td></tr>`;
+            }
+            
+            document.getElementById('table-info').textContent = `Showing ${Math.min(filteredData.length, 10)} of ${filteredData.length} entries`;
+        }
+
+        // Table Search
+        document.getElementById('search-table').addEventListener('input', (e) => {
+            renderTable(e.target.value);
+        });
+
+        function renderCharts() {
+            // Chart configuration defaults
+            Chart.defaults.font.family = "'Poppins', sans-serif";
+            Chart.defaults.color = '#64748b'; // slate-500
+            
+            // 1. Rating Distribution Chart (Doughnut)
+            const distCtx = document.getElementById('distributionChart').getContext('2d');
+            const ratingsCount = [0, 0, 0, 0, 0]; // 1 to 5 stars
+            feedbackData.forEach(item => {
+                if(item.rating >= 1 && item.rating <= 5) ratingsCount[item.rating - 1]++;
+            });
+
+            if(charts.distribution) charts.distribution.destroy();
+            charts.distribution = new Chart(distCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['1 Star', '2 Stars', '3 Stars', '4 Stars', '5 Stars'],
+                    datasets: [{
+                        data: ratingsCount,
+                        backgroundColor: [
+                            '#ef4444', // red-500
+                            '#f97316', // orange-500
+                            '#eab308', // yellow-500
+                            '#84cc16', // lime-500
+                            '#22c55e'  // green-500
+                        ],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: {
+                        legend: { position: 'right', labels: { usePointStyle: true, boxWidth: 8 } }
+                    }
+                }
+            });
+
+            // 2. Trend Chart (Line)
+            const trendCtx = document.getElementById('trendChart').getContext('2d');
+            
+            // Generate last 7 days labels
+            const labels = [];
+            const dataMap = {};
+            for(let i=6; i>=0; i--) {
+                const d = new Date();
+                d.setDate(d.getDate() - i);
+                const dateStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                labels.push(dateStr);
+                dataMap[dateStr] = 0;
+            }
+
+            // Map data to dates
+            feedbackData.forEach(item => {
+                const d = new Date(item.date);
+                const dateStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                if(dataMap[dateStr] !== undefined) {
+                    dataMap[dateStr]++;
+                }
+            });
+
+            const trendData = labels.map(label => dataMap[label]);
+
+            if(charts.trend) charts.trend.destroy();
+            
+            // Gradient for line chart
+            let gradient = trendCtx.createLinearGradient(0, 0, 0, 300);
+            gradient.addColorStop(0, 'rgba(59, 130, 246, 0.5)'); // brand-500
+            gradient.addColorStop(1, 'rgba(59, 130, 246, 0.0)');
+
+            charts.trend = new Chart(trendCtx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Feedback Submissions',
+                        data: trendData,
+                        borderColor: '#3b82f6', // brand-500
+                        backgroundColor: gradient,
+                        borderWidth: 3,
+                        pointBackgroundColor: '#ffffff',
+                        pointBorderColor: '#3b82f6',
+                        pointBorderWidth: 2,
+                        pointRadius: 4,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { 
+                            beginAtZero: true, 
+                            ticks: { precision: 0 },
+                            grid: { borderDash: [4, 4], color: '#f1f5f9' },
+                            border: { display: false }
+                        },
+                        x: { 
+                            grid: { display: false },
+                            border: { display: false }
+                        }
+                    },
+                    interaction: { intersect: false, mode: 'index' }
+                }
+            });
+        }
+
+        // Demo Actions
+        function generateMockData() {
+            const categories = ["Product", "Service", "Website", "Other"];
+            const names = ["John", "Jane", "Alex", "Sam", "Chris", "Pat"];
+            
+            // Generate 3 random feedbacks for today
+            for(let i=0; i<3; i++) {
+                feedbackData.unshift({
+                    id: feedbackData.length + 1,
+                    name: names[Math.floor(Math.random() * names.length)] + " " + Math.floor(Math.random()*100),
+                    email: "user" + Math.floor(Math.random()*100) + "@test.com",
+                    category: categories[Math.floor(Math.random() * categories.length)],
+                    rating: Math.floor(Math.random() * 3) + 3, // 3 to 5 stars
+                    comment: "Generated mock feedback for testing dashboard updates.",
+                    date: new Date().toISOString()
+                });
+            }
+            updateDashboard();
+            showToast('Data Refreshed', 'Generated new mock entries.');
+        }
+
+        function exportData() {
+            showToast('Export Started', 'Downloading CSV file...', false);
+            // In a real app, this would generate a CSV and trigger download
+        }
+
+        // Initialize first view
+        window.addEventListener('DOMContentLoaded', () => {
+            // Check hash in URL for direct navigation (optional enhancement)
+            navigateTo('home');
+        });
+
+    </script>
+</body>
+</html>
